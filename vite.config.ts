@@ -5,6 +5,7 @@ export default defineConfig({
   // Göreli yol: GitHub Pages alt klasöründe (kullanici.github.io/repo/) ve sunucuda aynı derleme çalışır
   base: './',
   plugins: [react()],
+  define: { __BUILD__: JSON.stringify(new Date().toISOString().slice(5, 16).replace('T', ' ')) },
   server: {
     host: true,
     port: 5173,

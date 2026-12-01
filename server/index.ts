@@ -68,11 +68,13 @@ const http = createServer(async (req, res) => {
   try {
     const st = await stat(file);
     if (!st.isFile()) throw new Error();
-    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream' });
+    // index.html önbelleğe alınmasın (güncellemeler hemen görünsün); hash'li dosyalar uzun süre önbellekte kalabilir
+    const cache = extname(file) === '.html' ? 'no-cache, no-store, must-revalidate' : p.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache';
+    res.writeHead(200, { 'content-type': MIME[extname(file)] ?? 'application/octet-stream', 'cache-control': cache });
     res.end(await readFile(file));
   } catch {
     try {
-      res.writeHead(200, { 'content-type': MIME['.html'] });
+      res.writeHead(200, { 'content-type': MIME['.html'], 'cache-control': 'no-cache, no-store, must-revalidate' });
       res.end(await readFile(join(DIST, 'index.html')));
     } catch {
       res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });

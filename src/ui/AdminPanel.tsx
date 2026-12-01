@@ -269,7 +269,7 @@ export function AdminPanel() {
           <input defaultValue={cfg.title} key={cfg.title} onBlur={(e) => patch({ title: e.target.value.slice(0, 40) })} />
         </label>
       </section>
-      <footer className="admin-foot">Düğün Konvoyu 3D • Ayarlar sunucuda saklanır (çevrimdışıyken bu tarayıcıda).</footer>
+      <footer className="admin-foot">Düğün Konvoyu 3D • sürüm {__BUILD__} • Ayarlar sunucuda saklanır (çevrimdışıyken bu tarayıcıda).</footer>
       {toast && <div className="toast">{toast}</div>}
     </div>
   );

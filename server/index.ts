@@ -158,7 +158,7 @@ wss.on('connection', (ws) => {
           return;
         }
         status.tiktok.username = u;
-        status.tiktok.messages = 0;
+        status.tiktok.messages = 0; status.tiktok.frames = 0; status.tiktok.types = {};
         tiktok.connect(u).catch((e) => console.error(e));
         break;
       }
@@ -175,8 +175,13 @@ const tiktok = new TikTokLiveConnectorAdapter();
 status.tiktok.adapter = tiktok.name;
 tiktok.onEvent(emitEvent);
 let rawPush: NodeJS.Timeout | null = null;
-tiktok.onRaw?.(() => {
-  status.tiktok.messages = (status.tiktok.messages ?? 0) + 1;
+tiktok.onRaw?.((kind) => {
+  if (kind === 'frame') { status.tiktok.frames = (status.tiktok.frames ?? 0) + 1; }
+  else {
+    status.tiktok.messages = (status.tiktok.messages ?? 0) + 1;
+    const t = (status.tiktok.types ??= {});
+    t[kind] = (t[kind] ?? 0) + 1;
+  }
   status.tiktok.lastMessageAt = Date.now();
   if (!rawPush) rawPush = setTimeout(() => { rawPush = null; pushStatus(); }, 2000);
 });

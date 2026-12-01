@@ -8,5 +8,5 @@ export interface LiveAdapter {
   onEvent(cb: (e: LiveEvent) => void): void;
   onState(cb: (state: ConnectionState, message: string) => void): void;
   /** Teşhis: kaynaktan gelen ham mesaj sayısı */
-  onRaw?(cb: () => void): void;
+  onRaw?(cb: (kind: 'frame' | string) => void): void;
 }

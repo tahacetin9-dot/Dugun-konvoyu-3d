@@ -196,7 +196,10 @@ export function AdminPanel() {
         <div className={`tt-state ${tt?.state ?? 'disconnected'}`}>
           <b>{stateLabel(tt?.state)}</b> {tt?.message}
           {tt?.state === 'connected' && (
-            <small>TikTok'tan gelen veri: <b>{tt.messages ?? 0}</b> mesaj{tt.lastMessageAt ? ` • son: ${Math.max(0, Math.round((Date.now() - tt.lastMessageAt) / 1000))} sn önce` : ' • henüz veri yok'}</small>
+            <small>TikTok'tan gelen veri: <b>{tt.messages ?? 0}</b> mesaj, <b>{tt.frames ?? 0}</b> paket{tt.lastMessageAt ? ` • son: ${Math.max(0, Math.round((Date.now() - tt.lastMessageAt) / 1000))} sn önce` : ' • henüz veri yok'}</small>
+          )}
+          {tt?.types && Object.keys(tt.types).length > 0 && (
+            <small>Türler: {Object.entries(tt.types).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => `${k} ${v}`).join(' • ')}</small>
           )}
           {tt?.auto && <small>Otomatik bağlanma açık (Render: TIKTOK_USERNAME)</small>}
           {tt && <small>Adaptör: {tt.adapter}</small>}

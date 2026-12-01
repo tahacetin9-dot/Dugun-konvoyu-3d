@@ -15,5 +15,7 @@ services:
         value: "22"
       - key: ADMIN_KEY
         generateValue: true   # panel şifresi otomatik üretilir; Render → Environment sekmesinden görülür
+      - key: TIKTOK_USERNAME
+        sync: false           # isteğe bağlı: yayıncı kullanıcı adı; ayarlıysa sunucu yayına kendisi bağlanır
       - key: TIKTOK_SIGN_API_KEY
         sync: false           # isteğe bağlı; boş bırakılabilir

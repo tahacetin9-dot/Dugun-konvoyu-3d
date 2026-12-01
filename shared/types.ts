@@ -92,7 +92,7 @@ export const DEFAULT_CONFIG: GameConfig = {
 export type ConnectionState = 'disconnected' | 'connecting' | 'connected' | 'error' | 'unavailable';
 
 export interface ServerStatus {
-  tiktok: { state: ConnectionState; username: string | null; message: string; adapter: string };
+  tiktok: { state: ConnectionState; username: string | null; message: string; adapter: string; messages?: number; lastMessageAt?: number; auto?: boolean };
   overlays: number;
   admins: number;
 }

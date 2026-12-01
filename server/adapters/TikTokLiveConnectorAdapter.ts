@@ -14,6 +14,8 @@ export class TikTokLiveConnectorAdapter implements LiveAdapter {
   private conn: any = null;
   private eventCb: (e: LiveEvent) => void = () => {};
   private stateCb: (s: ConnectionState, m: string) => void = () => {};
+  private rawCb: () => void = () => {};
+  onRaw(cb: () => void) { this.rawCb = cb; }
   private wantConnected = false;
   private retryTimer: NodeJS.Timeout | null = null;
   private retries = 0;
@@ -54,6 +56,8 @@ export class TikTokLiveConnectorAdapter implements LiveAdapter {
     const now = () => Date.now();
     const userOf = (d: any) => sanitizeUser(d?.user?.uniqueId ?? d?.uniqueId ?? d?.user?.nickname ?? d?.nickname);
 
+    // her çözülmüş TikTok mesajında sayaç (olay gelmiyorsa sorun bağlantıda mı anlamak için)
+    conn.on('decodedData', () => this.rawCb());
     conn.on(E.LIKE ?? 'like', (d: any) => {
       this.eventCb({ kind: 'like', user: userOf(d), count: Number(d?.likeCount ?? 1) || 1, ts: now(), source: 'tiktok' });
     });

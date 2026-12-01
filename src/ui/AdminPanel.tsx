@@ -195,6 +195,10 @@ export function AdminPanel() {
         {auth && !auth.ok && <div className="tt-state error"><b>🔒 Panel şifresi girilmedi</b> Sunucu bu panelden gelen komutları reddediyor. En üstteki kutuya şifreyi girin.</div>}
         <div className={`tt-state ${tt?.state ?? 'disconnected'}`}>
           <b>{stateLabel(tt?.state)}</b> {tt?.message}
+          {tt?.state === 'connected' && (
+            <small>TikTok'tan gelen veri: <b>{tt.messages ?? 0}</b> mesaj{tt.lastMessageAt ? ` • son: ${Math.max(0, Math.round((Date.now() - tt.lastMessageAt) / 1000))} sn önce` : ' • henüz veri yok'}</small>
+          )}
+          {tt?.auto && <small>Otomatik bağlanma açık (Render: TIKTOK_USERNAME)</small>}
           {tt && <small>Adaptör: {tt.adapter}</small>}
         </div>
       </section>

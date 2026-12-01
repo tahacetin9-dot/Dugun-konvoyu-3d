@@ -158,6 +158,7 @@ wss.on('connection', (ws) => {
           return;
         }
         status.tiktok.username = u;
+        status.tiktok.messages = 0;
         tiktok.connect(u).catch((e) => console.error(e));
         break;
       }
@@ -173,13 +174,27 @@ wss.on('connection', (ws) => {
 const tiktok = new TikTokLiveConnectorAdapter();
 status.tiktok.adapter = tiktok.name;
 tiktok.onEvent(emitEvent);
+let rawPush: NodeJS.Timeout | null = null;
+tiktok.onRaw?.(() => {
+  status.tiktok.messages = (status.tiktok.messages ?? 0) + 1;
+  status.tiktok.lastMessageAt = Date.now();
+  if (!rawPush) rawPush = setTimeout(() => { rawPush = null; pushStatus(); }, 2000);
+});
 tiktok.onState((state, message) => {
   status.tiktok = { ...status.tiktok, state, message };
   console.log(`[tiktok] ${state}: ${message}`);
   pushStatus();
 });
 TikTokLiveConnectorAdapter.isAvailable().then((ok) => {
-  if (!ok) { status.tiktok.state = 'unavailable'; status.tiktok.message = 'tiktok-live-connector kurulu değil — simülasyon modu'; }
+  if (!ok) { status.tiktok.state = 'unavailable'; status.tiktok.message = 'tiktok-live-connector kurulu değil — simülasyon modu'; return; }
+  // TIKTOK_USERNAME ayarlıysa sunucu her açılışta otomatik bağlanır; yayın kapalıysa artan aralıklarla yeniden dener
+  const auto = (process.env.TIKTOK_USERNAME ?? '').replace(/^@/, '').trim();
+  if (/^[\w.]{2,32}$/.test(auto)) {
+    status.tiktok.username = auto;
+    status.tiktok.auto = true;
+    console.log(`[tiktok] otomatik bağlanma: @${auto}`);
+    tiktok.connect(auto).catch((e) => console.error(e));
+  }
 });
 
 // ---------- Otomatik demo (TikTok bağlı değilken) ----------

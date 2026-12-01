@@ -3,6 +3,9 @@
 TikTok LIVE yayınlarında kullanılmak üzere, beğeni ve hediyelerle kontrol edilen, dikey (9:16) **3D düğün konvoyu** oyunu.
 Three.js + React + TypeScript + Vite istemci, Node.js WebSocket sunucusu ve ayrı bir TikTok bağlantı adaptörü içerir.
 
+> 📱 **Bilgisayarınız yoksa:** [IPHONE-KURULUM.md](IPHONE-KURULUM.md) — sadece iPhone ile GitHub Pages / Render üzerinden kurulum.
+> Hızlı deneme: https://tahacetin9-dot.github.io/Dugun-konvoyu-3d/
+
 ![Ekran görüntüleri: konvoy, gül ile liderlik, donut dansı, roket çarpışması, havai fişek, genel görünüm](docs/ekran-goruntuleri.jpg)
 
 ---
@@ -29,6 +32,9 @@ npm run dev
 npm run build
 npm start            # http://localhost:8787  (PORT=xxxx ile değiştirilebilir)
 ```
+
+**Panel şifresi:** sunucu internete açıksa `ADMIN_KEY=gizli-bir-deger npm start` ile başlatın. Panel ilk açılışta şifreyi sorar
+(veya `#/admin?key=...`). Şifresiz sunucu yalnızca ev ağında kullanılmalıdır. Yayın ekranı şifre gerektirmez (sadece izler).
 
 Diğer komutlar: `npm test` (kural motoru testleri), `npm run typecheck`.
 

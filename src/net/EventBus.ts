@@ -7,6 +7,10 @@ import { DEFAULT_CONFIG, mergeConfig, type ClientMessage, type GameConfig, type 
 export type BusMode = 'connecting' | 'online' | 'offline';
 const CH = 'dugun-konvoyu-v1';
 const LS_KEY = 'dugun-konvoyu-config';
+const KEY_LS = 'dugun-konvoyu-admin-key';
+
+export function getAdminKey() { try { return localStorage.getItem(KEY_LS) ?? ''; } catch { return ''; } }
+export function setAdminKey(k: string) { try { localStorage.setItem(KEY_LS, k.trim()); } catch { /* gizli mod */ } }
 
 export class EventBus {
   mode: BusMode = 'connecting';
@@ -50,7 +54,7 @@ export class EventBus {
     ws.onopen = () => {
       clearTimeout(failTimer);
       this.retry = 0;
-      ws.send(JSON.stringify({ t: 'hello', role: this.role } satisfies ClientMessage));
+      ws.send(JSON.stringify({ t: 'hello', role: this.role, key: this.role === 'admin' ? getAdminKey() : undefined } satisfies ClientMessage));
       this.setMode('online');
     };
     ws.onmessage = (e) => {
@@ -109,6 +113,15 @@ export class EventBus {
   }
 
   get config() { return this.offlineConfig; }
+
+  /** Şifre değişince yeniden bağlan */
+  reconnect() {
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    const old = this.ws;
+    this.ws = null;
+    old?.close();
+    this.open();
+  }
 
   close() {
     this.closed = true;

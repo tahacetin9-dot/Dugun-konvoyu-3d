@@ -1,0 +1,19 @@
+# Render.com "Blueprint": sunuculu tam sürüm (WebSocket + TikTok LIVE adaptörü + şifreli panel).
+# Kurulum: render.com → New → Blueprint → bu repoyu seç. Ayrıntı: IPHONE-KURULUM.md
+services:
+  - type: web
+    name: dugun-konvoyu-3d
+    runtime: node
+    plan: free
+    branch: claude/3d-tiktok-wedding-convoy-t1ge61
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ADMIN_KEY
+        generateValue: true   # panel şifresi otomatik üretilir; Render → Environment sekmesinden görülür
+      - key: TIKTOK_SIGN_API_KEY
+        sync: false           # isteğe bağlı; boş bırakılabilir

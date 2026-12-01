@@ -42,7 +42,10 @@ export class TikTokLiveConnectorAdapter implements LiveAdapter {
     }
     const Ctor = lib.TikTokLiveConnection ?? lib.WebcastPushConnection;
     const E = lib.WebcastEvent ?? {};
-    const conn = new Ctor(username, { enableExtendedGiftInfo: true, processInitialData: false });
+    const opts: Record<string, unknown> = { enableExtendedGiftInfo: true, processInitialData: false };
+    // İsteğe bağlı: bulut sunucularda imza servisi anahtarı gerekebilir (Euler Stream). Yalnızca ortam değişkeninden okunur.
+    if (process.env.TIKTOK_SIGN_API_KEY) opts.signApiKey = process.env.TIKTOK_SIGN_API_KEY;
+    const conn = new Ctor(username, opts);
     this.conn = conn;
     const now = () => Date.now();
     const userOf = (d: any) => sanitizeUser(d?.user?.uniqueId ?? d?.uniqueId ?? d?.user?.nickname ?? d?.nickname);

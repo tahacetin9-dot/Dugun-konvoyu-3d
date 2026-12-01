@@ -168,3 +168,6 @@ input, select {
   .status-card { grid-template-columns: repeat(2, 1fr); }
   .custom-gift { grid-template-columns: 1fr 1fr; }
 }
+
+.auth-card { border-color: #f59e0b88; }
+.info-card { border-color: #4cc9f055; }

@@ -114,7 +114,7 @@ export type GameCommand =
 
 /** WebSocket mesajları */
 export type ClientMessage =
-  | { t: 'hello'; role: 'overlay' | 'admin' }
+  | { t: 'hello'; role: 'overlay' | 'admin'; key?: string }
   | { t: 'event'; event: LiveEvent }
   | { t: 'setConfig'; config: Partial<GameConfig> }
   | { t: 'command'; command: GameCommand }
@@ -123,6 +123,7 @@ export type ClientMessage =
   | { t: 'tiktokDisconnect' };
 
 export type ServerMessage =
+  | { t: 'auth'; ok: boolean; required: boolean }
   | { t: 'config'; config: GameConfig }
   | { t: 'event'; event: LiveEvent }
   | { t: 'command'; command: GameCommand }

@@ -1,6 +1,6 @@
 // Yönetim paneli — iPhone Safari için dokunmatik, tek sütun tasarım.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { EventBus, type BusMode } from '../net/EventBus';
+import { EventBus, getAdminKey, setAdminKey, type BusMode } from '../net/EventBus';
 import {
   DEFAULT_CONFIG, GIFT_ACTION_LABELS,
   type GameCommand, type GameConfig, type GiftAction, type LiveEvent, type LiveEventInput, type OverlayStatus, type ServerStatus,
@@ -10,7 +10,14 @@ const NAMES = ['ayse.k', 'mehmet_34', 'elif.dgn', 'burak.gti', 'zeynep__', 'emre
 const rndName = () => NAMES[Math.floor(Math.random() * NAMES.length)] + Math.floor(Math.random() * 90 + 10);
 
 export function AdminPanel() {
-  const bus = useMemo(() => new EventBus('admin'), []);
+  const bus = useMemo(() => {
+    // #/admin?key=XXXX ile açılırsa şifreyi kaydet ve adres çubuğundan temizle
+    const m = location.hash.match(/[?&]key=([^&]+)/);
+    if (m) { setAdminKey(decodeURIComponent(m[1])); history.replaceState(null, '', location.pathname + location.search + '#/admin'); }
+    return new EventBus('admin');
+  }, []);
+  const [auth, setAuth] = useState<{ ok: boolean; required: boolean } | null>(null);
+  const [keyInput, setKeyInput] = useState(getAdminKey());
   const [mode, setMode] = useState<BusMode>('connecting');
   const [cfg, setCfg] = useState<GameConfig>(bus.config ?? DEFAULT_CONFIG);
   const [server, setServer] = useState<ServerStatus | null>(null);
@@ -27,6 +34,7 @@ export function AdminPanel() {
       if (m.t === 'config') setCfg(m.config);
       if (m.t === 'status') setServer(m.status);
       if (m.t === 'overlayStatus') setOverlay(m.status);
+      if (m.t === 'auth') setAuth({ ok: m.ok, required: m.required });
     });
     return () => { offMode(); off(); bus.close(); };
   }, [bus]);
@@ -69,6 +77,25 @@ export function AdminPanel() {
         </div>
         <a className="btn ghost" href="#/" target="_blank" rel="noreferrer">📺 Yayın ekranı</a>
       </header>
+
+      {mode === 'online' && auth && !auth.ok && (
+        <section className="card auth-card">
+          <h2>🔒 Panel şifresi gerekli</h2>
+          <p className="note">Sunucu yöneticisinin belirlediği <b>ADMIN_KEY</b> değerini girin (Render → servis → Environment). Şifre yalnızca bu cihazda saklanır.</p>
+          <div className="row">
+            <input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="Panel şifresi" autoCapitalize="off" autoCorrect="off" />
+            <button className="btn ok" onClick={() => { setAdminKey(keyInput); setAuth(null); bus.reconnect(); }}>Giriş</button>
+          </div>
+        </section>
+      )}
+      {mode === 'offline' && (
+        <section className="card info-card">
+          <p className="note">
+            <b>Sunucusuz mod</b> (ör. GitHub Pages): panel, <b>aynı tarayıcıda</b> açık yayın ekranını kontrol eder; test ve simülasyon çalışır.
+            TikTok LIVE bağlantısı için projenin sunuculu sürümü (Render) gerekir — bkz. IPHONE-KURULUM.md.
+          </p>
+        </section>
+      )}
 
       <section className="card status-card">
         <div className="kv"><span>Yayın ekranı</span><b>{server ? `${server.overlays} açık` : mode === 'offline' ? '—' : '?'}</b></div>

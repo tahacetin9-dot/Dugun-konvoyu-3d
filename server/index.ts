@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, extname, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { networkInterfaces } from 'node:os';
+import { timingSafeEqual, createHash } from 'node:crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import {
   DEFAULT_CONFIG, mergeConfig, sanitizeUser,
@@ -18,6 +19,10 @@ const PORT = Number(process.env.PORT ?? 8787);
 const DATA_DIR = join(ROOT, 'server', 'data');
 const CONFIG_FILE = join(DATA_DIR, 'config.json');
 const DIST = join(ROOT, 'dist');
+// Panel şifresi: sunucu internette yayınlanıyorsa MUTLAKA ayarlayın (Render bunu otomatik üretir).
+const ADMIN_KEY = (process.env.ADMIN_KEY ?? '').trim();
+const hash = (v: string) => createHash('sha256').update(v).digest();
+const keyOk = (k: unknown) => !ADMIN_KEY || (typeof k === 'string' && timingSafeEqual(hash(k.trim()), hash(ADMIN_KEY)));
 
 let config: GameConfig = DEFAULT_CONFIG;
 try {
@@ -76,6 +81,7 @@ const http = createServer(async (req, res) => {
 // ---------- WebSocket ----------
 const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 64 * 1024 });
 const roles = new Map<WebSocket, 'overlay' | 'admin'>();
+const authed = new WeakSet<WebSocket>();
 
 function send(ws: WebSocket, msg: ServerMessage) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
@@ -104,7 +110,19 @@ wss.on('connection', (ws) => {
     let msg: ClientMessage;
     try { msg = JSON.parse(String(raw)); } catch { return; }
     switch (msg.t) {
-      case 'hello': roles.set(ws, msg.role === 'admin' ? 'admin' : 'overlay'); pushStatus(); break;
+      case 'hello': {
+        roles.set(ws, msg.role === 'admin' ? 'admin' : 'overlay');
+        const ok = keyOk(msg.key);
+        if (ok) authed.add(ws);
+        if (msg.role === 'admin') send(ws, { t: 'auth', ok, required: !!ADMIN_KEY });
+        pushStatus();
+        break;
+      }
+      case 'event': case 'setConfig': case 'command': case 'tiktokConnect': case 'tiktokDisconnect':
+        if (!authed.has(ws)) { send(ws, { t: 'auth', ok: false, required: true }); return; }
+        break;
+    }
+    switch (msg.t) {
       case 'event': {
         const e = msg.event as LiveEvent;
         if (!e || !['like', 'follow', 'gift', 'join'].includes(e.kind)) return;
@@ -132,6 +150,7 @@ wss.on('connection', (ws) => {
         break;
       }
       case 'tiktokDisconnect': tiktok.disconnect(); status.tiktok.username = null; break;
+      default: break;
     }
   });
   ws.on('close', () => { roles.delete(ws); pushStatus(); });
@@ -163,5 +182,6 @@ http.listen(PORT, '0.0.0.0', () => {
   console.log(`\n🚗 Düğün Konvoyu sunucusu: http://localhost:${PORT}`);
   const webPort = process.env.NODE_ENV === 'production' ? PORT : 5173; // geliştirmede arayüzü Vite sunar
   for (const ip of ips) console.log(`   iPhone (aynı Wi-Fi): http://${ip}:${webPort}/#/admin`);
-  console.log('   WebSocket yolu: /ws\n');
+  console.log('   WebSocket yolu: /ws');
+  console.log(ADMIN_KEY ? '   Panel şifresi: AKTİF (ADMIN_KEY)\n' : '   UYARI: ADMIN_KEY ayarlı değil — panel şifresiz (yalnızca ev ağında kullanın)\n');
 });

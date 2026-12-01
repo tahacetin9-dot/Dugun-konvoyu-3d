@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
+  // Göreli yol: GitHub Pages alt klasöründe (kullanici.github.io/repo/) ve sunucuda aynı derleme çalışır
+  base: './',
   plugins: [react()],
   server: {
     host: true,

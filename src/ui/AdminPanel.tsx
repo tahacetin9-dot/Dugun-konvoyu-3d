@@ -34,7 +34,10 @@ export function AdminPanel() {
       if (m.t === 'config') setCfg(m.config);
       if (m.t === 'status') setServer(m.status);
       if (m.t === 'overlayStatus') setOverlay(m.status);
-      if (m.t === 'auth') setAuth({ ok: m.ok, required: m.required });
+      if (m.t === 'auth') {
+        setAuth({ ok: m.ok, required: m.required });
+        if (!m.ok) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      }
     });
     return () => { offMode(); off(); bus.close(); };
   }, [bus]);
@@ -170,8 +173,14 @@ export function AdminPanel() {
           <input placeholder="@yayinci_kullanici_adi" value={ttUser} onChange={(e) => setTtUser(e.target.value)} autoCapitalize="off" autoCorrect="off" />
           {tt?.state === 'connected' || tt?.state === 'connecting'
             ? <button className="btn warn" onClick={() => bus.send({ t: 'tiktokDisconnect' })}>Kes</button>
-            : <button className="btn ok" disabled={!ttUser.trim()} onClick={() => bus.send({ t: 'tiktokConnect', username: ttUser })}>Bağlan</button>}
+            : <button className="btn ok" disabled={!ttUser.trim()} onClick={() => {
+                if (mode !== 'online') { flash('Sunucuya bağlı değil — sayfayı yenileyin'); return; }
+                if (auth && !auth.ok) { flash('Önce panel şifresini girin (en üstte)'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+                bus.send({ t: 'tiktokConnect', username: ttUser.replace(/^@/, '').trim() });
+                flash('Bağlanma isteği gönderildi…');
+              }}>Bağlan</button>}
         </div>
+        {auth && !auth.ok && <div className="tt-state error"><b>🔒 Panel şifresi girilmedi</b> Sunucu bu panelden gelen komutları reddediyor. En üstteki kutuya şifreyi girin.</div>}
         <div className={`tt-state ${tt?.state ?? 'disconnected'}`}>
           <b>{stateLabel(tt?.state)}</b> {tt?.message}
           {tt && <small>Adaptör: {tt.adapter}</small>}

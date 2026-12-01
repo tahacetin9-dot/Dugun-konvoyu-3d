@@ -1,6 +1,11 @@
 // Web Audio ile sentezlenen sesler (harici ses dosyası/lisans gerekmez).
 // iOS Safari: ses ancak bir kullanıcı dokunuşundan sonra açılabilir -> unlock().
+import { Music } from './Music';
+
 export class Sfx {
+  music: Music | null = null;
+  private musicWanted = false;
+  private musicVol = 0.45;
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   enabled = true;
@@ -23,7 +28,8 @@ export class Sfx {
         const d = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       }
-      void this.ctx.resume();
+      void this.ctx.resume().then(() => this.applyMusic());
+      this.applyMusic();
     } catch { /* ses desteklenmiyor */ }
   }
 
@@ -142,5 +148,26 @@ export class Sfx {
     o.start(t); o.stop(t + 1.25);
   }
 
-  dispose() { void this.ctx?.close(); this.ctx = null; }
+  /** Arka plan müziği (özgün davul-zurna). Ses kilidi açılınca otomatik başlar. */
+  setMusic(on: boolean, volume01: number) {
+    this.musicWanted = on;
+    this.musicVol = volume01;
+    this.applyMusic();
+  }
+  /** Büyük hediyelerde coşku: tempo ve davul yoğunluğu artar */
+  hype(seconds: number) {
+    if (!this.music) return;
+    this.music.energy = 1;
+    clearTimeout(this.hypeTimer);
+    this.hypeTimer = window.setTimeout(() => { if (this.music) this.music.energy = 0; }, seconds * 1000);
+  }
+  private hypeTimer = 0;
+  private applyMusic() {
+    if (!this.ctx || !this.master || this.ctx.state !== 'running') return;
+    this.music ??= new Music(this.ctx, this.master);
+    if (this.musicWanted && this.enabled) { this.music.start(); this.music.setVolume(this.musicVol); }
+    else { this.music.setVolume(0); this.music.stop(); }
+  }
+
+  dispose() { this.music?.dispose(); this.music = null; void this.ctx?.close(); this.ctx = null; }
 }

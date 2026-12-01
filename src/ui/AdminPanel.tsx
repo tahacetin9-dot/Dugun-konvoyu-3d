@@ -258,17 +258,18 @@ export function AdminPanel() {
         <h2>Efektler ve grafik</h2>
         {([
           ['particles', 'Parçacık efektleri'], ['fireworks', 'Havai fişek'], ['shadows', 'Gerçek gölgeler'],
-          ['cameraShake', 'Kamera sarsıntısı'], ['sound', 'Ses (korna, çarpışma)'], ['labels', 'Kullanıcı adı etiketleri'], ['exhaust', 'Egzoz dumanı'],
+          ['cameraShake', 'Kamera sarsıntısı'], ['sound', 'Ses (korna, çarpışma)'], ['music', 'Davul-zurna müziği (özgün, telifsiz)'], ['labels', 'Kullanıcı adı etiketleri'], ['exhaust', 'Egzoz dumanı'],
         ] as const).map(([k, label]) => (
           <Toggle key={k} label={label} value={cfg.effects[k]} onChange={(v) => patch({ effects: { ...cfg.effects, [k]: v } })} />
         ))}
+        <Slider label="Müzik sesi" unit="%" min={0} max={100} step={5} value={cfg.musicVolume ?? 45} onChange={(v) => patch({ musicVolume: v })} />
         <label className="field">
           <span>Grafik kalitesi</span>
           <select value={cfg.quality} onChange={(e) => patch({ quality: e.target.value as GameConfig['quality'] })}>
             <option value="auto">Otomatik (FPS düşerse azaltır)</option>
             <option value="low">Düşük (eski iPhone)</option>
             <option value="medium">Orta</option>
-            <option value="high">Yüksek</option>
+            <option value="high">Yüksek (bilgisayar: gerçekçi araçlar)</option>
           </select>
         </label>
         <label className="field">

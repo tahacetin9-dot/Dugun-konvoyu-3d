@@ -61,6 +61,16 @@ export class Convoy {
     this.cars.splice(Math.max(0, Math.min(this.cars.length, index)), 0, car);
   }
 
+  /** Aynı konumda aracı yenisiyle değiştir (kalite değişince model yenileme) */
+  replace(oldCar: Car, newCar: Car) {
+    const i = this.cars.indexOf(oldCar);
+    if (i < 0) return;
+    newCar.x = oldCar.x; newCar.z = oldCar.z; newCar.vx = oldCar.vx; newCar.vz = oldCar.vz; newCar.yaw = oldCar.yaw;
+    this.cars[i] = newCar;
+    this.group.add(newCar.root);
+    oldCar.dispose();
+  }
+
   /** Konvoydan çıkar: araç yavaşlayıp geride kalır, görüş dışına çıkınca bellekten silinir */
   remove(car: Car) {
     const i = this.cars.indexOf(car);

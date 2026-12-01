@@ -42,6 +42,7 @@ export class Car {
   private underglowMat: THREE.MeshBasicMaterial | null = null;
   readonly exhaustLocal: THREE.Vector3[];
   readonly labelHeight: number;
+  readonly wheelR: number;
 
   // kinematik (yol/koşu bandı çerçevesinde)
   x = 0; z = 0; vx = 0; vz = 0;
@@ -56,50 +57,58 @@ export class Car {
   exhaustTimer = Math.random();
   wheelAngle = 0;
   boostFlames = 0;
+  /** yeniden oluşturma için: istenen tarz ve seçenekler */
+  styleId: CarModelId = 'csedan';
+  buildOpts: { finish?: 'metallic' | 'pearl' | 'matte'; underglow?: number; shadows?: boolean; rimColor?: number } = {};
 
   constructor(
     factory: CarFactory,
-    readonly model: CarModelId,
+    readonly model: CarModelId | 'real',
     readonly color: number,
     public user: string | null,
     public displayName: string,
     public variant: CarVariant,
-    opts: { finish?: 'metallic' | 'pearl' | 'matte'; underglow?: number; shadows?: boolean } = {},
+    opts: { finish?: 'metallic' | 'pearl' | 'matte'; underglow?: number; shadows?: boolean; rimColor?: number } = {},
   ) {
     const t = factory.template(model);
     const s = t.style;
     this.length = s.length;
     this.width = s.width;
     this.labelHeight = t.labelHeight;
+    this.wheelR = s.wheelR;
     this.exhaustLocal = t.exhaustPositions;
     this.root.add(this.body);
 
-    const matFor = (k: PartKey): THREE.Material => {
-      switch (k) {
+    const matFor = (k: string): THREE.Material => {
+      const special = model === 'real' ? factory.realMaterial(k) : null;
+      if (special) return special;
+      if (k === 'rim') return factory.rimMat(opts.rimColor ?? s.rimColor);
+      switch (k as PartKey) {
         case 'paint': return factory.paint(color, opts.finish);
         case 'accent': return factory.accent(s.accent ?? opts.underglow ?? s.underglow ?? 0xff2d55);
         case 'caliper': return factory.caliperMat(s.caliperColor);
-        default: return factory.materials[k];
+        default: return (factory.materials as unknown as Record<string, THREE.Material>)[k] ?? factory.materials.trim;
       }
     };
-    for (const [k, geo] of Object.entries(t.parts) as [PartKey, THREE.BufferGeometry][]) {
+    for (const [k, geo] of Object.entries(t.parts) as [string, THREE.BufferGeometry][]) {
       const m = new THREE.Mesh(geo, matFor(k));
-      m.castShadow = k === 'paint' || k === 'glass';
+      m.castShadow = k === 'paint' || k === 'glass' || k === 'paint2';
       m.receiveShadow = k === 'paint';
       m.matrixAutoUpdate = false;
       m.updateMatrix();
       this.body.add(m);
     }
     const w = factory.wheel(model);
-    const rimMat = factory.rimMat(model === 'modified' && opts.underglow ? opts.underglow : s.rimColor);
+    const rimMat = factory.rimMat(opts.rimColor ?? (model === 'modified' && opts.underglow ? opts.underglow : s.rimColor));
     t.wheelPositions.forEach((p, i) => {
       const hub = new THREE.Group();
       hub.position.copy(p);
-      if (p.x < 0) hub.scale.x = -1; // sol taraf: jant yüzü dışarı baksın
+      const own = t.wheelParts?.[i];
+      if (p.x < 0 && !own) hub.scale.x = -1; // prosedürel: sol tarafta jant yüzü dışarı baksın
       const spin = new THREE.Group();
-      const tire = new THREE.Mesh(w.tire, factory.materials.tire);
+      const tire = new THREE.Mesh(own?.tire ?? w.tire, factory.materials.tire);
       tire.castShadow = true;
-      spin.add(tire, new THREE.Mesh(w.rim, rimMat));
+      spin.add(tire, new THREE.Mesh(own?.rim ?? w.rim, rimMat));
       hub.add(spin);
       this.root.add(hub); // tekerlekler gövde sallanmasından bağımsız
       this.wheels.push({ hub, spin, front: i < 2 });
@@ -181,7 +190,7 @@ export class Car {
     this.body.rotation.x = this.opitch + THREE.MathUtils.clamp(-this.vz * 0.004, -0.04, 0.04);
     this.body.rotation.z = this.oroll + THREE.MathUtils.clamp(this.vx * 0.01, -0.06, 0.06);
     // tekerlekler
-    const spinRate = (fwd + Math.abs(this.oyaw) * 0) / 0.34;
+    const spinRate = fwd / this.wheelR;
     this.wheelAngle -= spinRate * dt;
     const steer = THREE.MathUtils.clamp((desiredYaw - this.yaw) * 3 + this.vx * 0.05, -0.45, 0.45);
     for (const w of this.wheels) {

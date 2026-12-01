@@ -46,10 +46,13 @@ export interface GameConfig {
     shadows: boolean;
     cameraShake: boolean;
     sound: boolean;
+    music: boolean;
     labels: boolean;
     exhaust: boolean;
   };
   quality: Quality;
+  /** Arka plan müziği ses seviyesi 0-100 */
+  musicVolume: number;
   /** Bağlantı yokken otomatik sahte etkinlik üret */
   autoDemo: boolean;
 }
@@ -82,10 +85,12 @@ export const DEFAULT_CONFIG: GameConfig = {
     shadows: true,
     cameraShake: true,
     sound: true,
+    music: true,
     labels: true,
     exhaust: true,
   },
   quality: 'auto',
+  musicVolume: 45,
   autoDemo: false,
 };
 

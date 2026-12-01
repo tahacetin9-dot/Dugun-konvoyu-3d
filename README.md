@@ -130,6 +130,13 @@ AMG GT tarzı, Audi RS Avant tarzı, özel modifiyeli spor araba, gelin arabası
 ızgara tipi, egzoz çıkışları, spoiler ve metalik/sedefli/mat boya (clearcoat) vardır. Beğeniyle gelen araçlarda Golf ve BMW tarzları daha sık seçilir.
 Not: Bunlar oyun içi prosedürel modellerdir; fotogerçekçi lisanslı (ör. CC0/satın alınmış GLB) modeller, ileride `CarFactory` yerine yüklenebilir.
 
+### Gerçekçi araçlar ve müzik (yeni)
+- **Bilgisayarda** ("Yüksek" kalite, masaüstünde varsayılan) araçlar gerçek bir 3D modelden çizilir: `public/models/concept-car.glb`
+  (CC-BY 4.0, logolar çıkarıldı — bkz. [CREDITS.md](CREDITS.md)). Model, `tools/prepare-car.mjs` ile hazırlanır.
+  Telefonda ve düşük/orta kalitede hafif prosedürel modeller kullanılır; kalite değişince araçlar yerinde yenilenir.
+- **Müzik:** özgün, telifsiz davul-zurna (Hicaz esintili, 2/4 halay ritmi), tarayıcıda sentezlenir. Büyük hediyelerde coşar.
+  Panel → Efektler: aç/kapat ve ses seviyesi. Örnek: [docs/davul-zurna-ornek.wav](docs/davul-zurna-ornek.wav)
+
 ### Performans
 - Geometriler araç tarzı başına **bir kez** üretilip paylaşılır; boya malzemeleri renk başına önbelleklenir.
 - Çevre (ağaç, lamba, balon, tepe) **InstancedMesh**; yol "koşu bandı" gibi kayar → kayan nokta hatası olmadan saatlerce çalışır.

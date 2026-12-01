@@ -3,12 +3,16 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CAR_STYLES, type CarModelId, type CarStyle } from './carModels';
+import { loadRealCar } from './RealCar';
 
 export type PartKey = 'paint' | 'glass' | 'trim' | 'chrome' | 'headlight' | 'taillight' | 'accent' | 'deco' | 'decoPink' | 'caliper';
 
 export interface CarTemplate {
   style: CarStyle;
-  parts: Partial<Record<PartKey, THREE.BufferGeometry>>;
+  /** parça anahtarı -> birleştirilmiş geometri (gerçek modelde ek anahtarlar olabilir: paint2, signal, rim, tire, disc, mech:*) */
+  parts: Partial<Record<string, THREE.BufferGeometry>>;
+  /** gerçek modelde her tekerleğin kendi geometrisi (merkezli, aks X) */
+  wheelParts?: { tire: THREE.BufferGeometry; rim: THREE.BufferGeometry }[];
   wheelPositions: THREE.Vector3[]; // dünya koordinatında (araç yerel), sıra: ön sol, ön sağ, arka sol, arka sağ
   headlightPositions: THREE.Vector3[];
   taillightPositions: THREE.Vector3[];
@@ -415,6 +419,31 @@ export class CarFactory {
   };
   private accentCache = new Map<number, THREE.Material>();
   physicalPaint = true;
+  /** Gerçekçi GLB araç (yüklendiyse) */
+  real: CarTemplate | null = null;
+  private realKeep = new Map<string, THREE.Material>();
+  private realLoading: Promise<boolean> | null = null;
+  readonly extra = {
+    paint2: new THREE.MeshPhysicalMaterial({ color: 0x0b0b0d, metalness: 0.4, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    signal: new THREE.MeshStandardMaterial({ color: 0x6b3a00, emissive: 0xff8a00, emissiveIntensity: 1.4 }),
+  };
+
+  loadReal(url: string): Promise<boolean> {
+    this.realLoading ??= loadRealCar(url).then(({ template, keepMaterials }) => {
+      this.real = template;
+      this.realKeep = keepMaterials;
+      return true;
+    }).catch((e) => { console.warn('Gerçekçi araç modeli yüklenemedi, prosedürel modeller kullanılacak:', e); return false; });
+    return this.realLoading;
+  }
+
+  /** Gerçek modelin standart dışı parçaları için malzeme */
+  realMaterial(key: string): THREE.Material | null {
+    if (key === 'paint2') return this.extra.paint2;
+    if (key === 'signal') return this.extra.signal;
+    if (key === 'tire') return this.materials.tire;
+    return this.realKeep.get(key) ?? null;
+  }
 
   constructor() {
     this.materials = {
@@ -431,12 +460,14 @@ export class CarFactory {
     };
   }
 
-  template(id: CarModelId): CarTemplate {
+  template(id: CarModelId | 'real'): CarTemplate {
+    if (id === 'real') return this.real ?? this.template('csedan');
     let t = this.templates.get(id);
     if (!t) { t = buildBody(CAR_STYLES[id]); this.templates.set(id, t); }
     return t;
   }
-  wheel(id: CarModelId): WheelParts {
+  wheel(id: CarModelId | 'real'): WheelParts {
+    if (id === 'real') id = 'csedan';
     let w = this.wheels.get(id);
     if (!w) { w = buildWheel(CAR_STYLES[id]); this.wheels.set(id, w); }
     return w;
@@ -480,6 +511,9 @@ export class CarFactory {
 
   dispose() {
     for (const t of this.templates.values()) Object.values(t.parts).forEach((g) => g?.dispose());
+    if (this.real) { Object.values(this.real.parts).forEach((g) => g?.dispose()); this.real.wheelParts?.forEach((w) => { w.tire.dispose(); w.rim.dispose(); }); }
+    this.realKeep.forEach((m) => m.dispose());
+    this.extra.paint2.dispose(); this.extra.signal.dispose();
     for (const w of this.wheels.values()) { w.tire.dispose(); w.rim.dispose(); }
     for (const m of this.paintCache.values()) m.dispose();
     for (const m of this.accentCache.values()) m.dispose();

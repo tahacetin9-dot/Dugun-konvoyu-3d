@@ -7,6 +7,7 @@ import { Convoy, SPACING } from './Convoy';
 import { World } from './World';
 import { Effects } from './effects/Effects';
 import { Sfx } from './Sfx';
+import { emojiTexture } from './effects/textures';
 import { EventRules, type GameAction } from '../../shared/rules';
 import { DEFAULT_CONFIG, type GameCommand, type GameConfig, type LiveEvent, type OverlayStatus } from '../../shared/types';
 
@@ -99,13 +100,13 @@ export class Game {
 
   // ---------- kurulum ----------
   private spawnHosts() {
-    this.hostCar = new Car(this.factory, 'groom', 0x0c0d10, null, '🤵 Damat', 'host', { shadows: true });
+    this.hostCar = this.mk('groom', 0x0c0d10, null, '🤵 Damat', 'host', { shadows: true });
     this.convoy.insert(this.hostCar, 0, false);
     this.hostCar.z = 0;
     // boş görünmemesi için birkaç konvoy aracı (gerçek oyuncu değil)
     const starters: [CarModelId, number, string][] = [['hatch', 0xf4f5f7, 'Konvoy'], ['msedan', 0x1d4fd8, 'Konvoy'], ['csedan', 0xa9adb3, 'Konvoy']];
     starters.forEach(([m, col, name], i) => {
-      const c = new Car(this.factory, m, col, null, name, 'host');
+      const c = this.mk(m, col, null, name, 'host');
       this.convoy.insert(c, i + 1, false);
       [c.x, c.z] = this.convoy.slot(i + 1);
     });
@@ -115,6 +116,7 @@ export class Game {
     const qChanged = cfg.quality !== this.config.quality || cfg.effects.shadows !== this.config.effects.shadows;
     this.config = cfg;
     this.sfx.enabled = cfg.effects.sound;
+    this.sfx.setMusic(cfg.effects.music !== false, (cfg.musicVolume ?? 45) / 100);
     this.fx.enabled.particles = cfg.effects.particles;
     this.fx.enabled.fireworks = cfg.effects.fireworks;
     for (const c of this.convoy.cars) c.setLabelVisible(cfg.effects.labels);
@@ -136,6 +138,10 @@ export class Game {
     this.fx.setLimits(q === 'high' ? 1 : q === 'medium' ? 0.7 : 0.4);
     this.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && 'needsUpdate' in m) m.needsUpdate = true; });
     this.resize();
+    if (q === 'high' && !this.factory.real) {
+      void this.factory.loadReal(new URL('./models/concept-car.glb', document.baseURI).href).then((ok) => { if (ok && !this.disposed) { this.rebuildCars(); this.pushHud(); } });
+    }
+    this.rebuildCars();
   }
 
   private resize() {
@@ -221,12 +227,50 @@ export class Game {
     }
   }
 
+  // ---------- araç üretimi: bilgisayarda (Yüksek kalite) gerçekçi GLB, diğerlerinde prosedürel ----------
+  private useReal() { return this.qualityLevel === 'high' && !!this.factory.real; }
+  private realOn = false;
+
+  private mk(style: CarModelId, color: number, user: string | null, name: string, variant: CarVariant, opts: Car['buildOpts'] = {}): Car {
+    const real = this.useReal();
+    const o = { ...opts };
+    if (real) o.rimColor ??= RIM_BY_STYLE[style] ?? 0x2a2c30;
+    const car = new Car(this.factory, real ? 'real' : style, color, user, name, variant, o);
+    car.styleId = style;
+    car.buildOpts = opts;
+    if (real && variant === 'bride') {
+      // gerçek modelde gelin süsü: kaputta fiyonk, bagajda çiçek
+      for (const [emoji, z, y, sc] of [['🎀', -1.35, 1.05, 0.9], ['💐', 1.45, 1.15, 0.8], ['💍', -0.2, 1.55, 0.6]] as const) {
+        const sp = new THREE.Sprite(decoMat(emoji));
+        sp.position.set(0, y, z);
+        sp.scale.setScalar(sc);
+        car.body.add(sp);
+      }
+    }
+    return car;
+  }
+
+  /** Kalite değişince (gerçek <-> prosedürel) tüm araçları aynı yerlerinde yeniden oluştur */
+  private rebuildCars() {
+    const real = this.useReal();
+    if (real === this.realOn) return;
+    this.realOn = real;
+    for (const old of [...this.convoy.cars]) {
+      const n = this.mk(old.styleId, old.color, old.user, old.displayName, old.variant, old.buildOpts);
+      n.setLabel(old.displayName, old.labelStyle);
+      n.setLabelVisible(this.config.effects.labels);
+      this.convoy.replace(old, n);
+      if (old === this.hostCar) this.hostCar = n;
+      if (old === this.focusCar) this.focusCar = n;
+    }
+  }
+
   private createCar(user: string, variant: CarVariant): Car {
     let model: CarModelId; let color: number; let finish: 'metallic' | 'pearl' | 'matte' = 'metallic'; let underglow: number | undefined;
     if (variant === 'follow') { model = Math.random() < 0.5 ? 'amg' : 'mcoupe'; color = 0x5b21b6; finish = 'pearl'; underglow = 0xa855f7; }
     else if (variant === 'gift') { model = 'modified'; color = PAINTS[Math.floor(Math.random() * PAINTS.length)]; underglow = [0x00e5ff, 0xff2bd6, 0x39ff14][Math.floor(Math.random() * 3)]; finish = Math.random() < 0.4 ? 'matte' : 'metallic'; }
     else { model = pickWeighted(LIKE_MODEL_WEIGHTS); color = PAINTS[Math.floor(Math.random() * PAINTS.length)]; }
-    const car = new Car(this.factory, model, color, user, '@' + user, variant, { finish, underglow });
+    const car = this.mk(model, color, user, '@' + user, variant, { finish, underglow });
     car.setLabelVisible(this.config.effects.labels);
     return car;
   }
@@ -385,6 +429,7 @@ export class Game {
     if (!car) return;
     for (const c of this.convoy.cars) c.flash = 2.5 + Math.random() * 0.5;
     this.sfx.hornMelody(level);
+    if (level >= 2) this.sfx.hype(level === 2 ? 8 : 14);
     this.fx.lightShow(level === 1 ? 6 : level === 2 ? 9 : 14);
     const p = car.root.position;
     this.fx.confetti(p.x, 3, p.z, 80 * level);
@@ -397,7 +442,7 @@ export class Game {
     if (level === 3) {
       let bride = this.convoy.cars.find((c) => c.variant === 'bride');
       if (!bride) {
-        bride = new Car(this.factory, 'bride', 0xf7f7f5, null, '👰 Gelin Arabası', 'bride', { finish: 'pearl' });
+        bride = this.mk('bride', 0xf7f7f5, null, '👰 Gelin Arabası', 'bride', { finish: 'pearl' });
         bride.setLabelVisible(this.config.effects.labels);
         this.convoy.insert(bride, 1, false);
         // ışık patlamasıyla liderin hemen yanında "ortaya çıkar"
@@ -550,7 +595,7 @@ export class Game {
 
   /** Teşhis: tek aracı yakından göster (?showroom=1 ile kullanılır) */
   cameraOverride: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
-  debugShowroom(model: CarModelId, angleDeg = 35, dist = 7.5) {
+  debugShowroom(model: CarModelId | 'real', angleDeg = 35, dist = 7.5) {
     this.convoy.clear();
     this.config = { ...this.config, running: false };
     const c = new Car(this.factory, model, model === 'bride' ? 0xf7f7f5 : 0x9b0d16, 'showroom', model, model === 'bride' ? 'bride' : 'like', { underglow: model === 'modified' ? 0x00e5ff : undefined, finish: model === 'bride' ? 'pearl' : 'metallic' });
@@ -587,6 +632,15 @@ export class Game {
 }
 
 const _v = new THREE.Vector3();
+const RIM_BY_STYLE: Partial<Record<CarModelId, number>> = {
+  hatch: 0x2b2d31, msedan: 0x1d1f22, mcoupe: 0xb8a36a, csedan: 0xc9ccd1, amg: 0x1d1f22, rs: 0x3a3d42, modified: 0xffb400, bride: 0xd8dade, groom: 0x8a8d92,
+};
+const decoMats = new Map<string, THREE.SpriteMaterial>();
+function decoMat(emoji: string) {
+  let m = decoMats.get(emoji);
+  if (!m) { m = new THREE.SpriteMaterial({ map: emojiTexture(emoji), transparent: true, depthWrite: false }); decoMats.set(emoji, m); }
+  return m;
+}
 
 export function giftIcon(name: string) {
   const n = name.toLowerCase();

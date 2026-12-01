@@ -10,7 +10,19 @@
     <title>Düğün Konvoyu 3D</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#07070c;color:#fff;font:600 17px system-ui,-apple-system,sans-serif;text-align:center;padding:24px">🚗 Yükleniyor…<br><small style="opacity:.6;font-weight:400">Sunucu uyanıyorsa 1 dk sürebilir</small></div></div>
+    <div id="errbox" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7f1d1d;color:#fff;font:13px/1.4 ui-monospace,monospace;padding:10px;border-radius:10px;white-space:pre-wrap;max-height:45vh;overflow:auto"></div>
+    <script>
+      // iPhone'da konsol olmadığı için hataları ekranda göster (ekran görüntüsü alınabilsin)
+      (function () {
+        var box = document.getElementById('errbox');
+        function show(msg) { box.style.display = 'block'; box.textContent += '⚠️ ' + msg + '\n'; }
+        window.addEventListener('error', function (e) { show((e.message || 'Hata') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+        window.addEventListener('unhandledrejection', function (e) { show('Promise: ' + (e.reason && (e.reason.message || e.reason))); });
+        window.__showError = show;
+        setTimeout(function () { if (document.getElementById('boot')) show('Uygulama 20 sn içinde başlamadı. iOS sürümünüz: ' + (navigator.userAgent.match(/OS ([\d_]+)/) || [,'?'])[1].replace(/_/g, '.')); }, 20000);
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

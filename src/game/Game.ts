@@ -132,7 +132,7 @@ export class Game {
     const shadows = this.config.effects.shadows && q !== 'low';
     this.renderer.shadowMap.enabled = shadows;
     this.world.setShadowQuality(shadows ? (q === 'high' ? 2048 : 1024) : 0);
-    this.factory.setPhysicalPaint(q !== 'low');
+    this.factory.setPhysicalPaint(q === 'high'); // iPhone'da ağır clearcoat shader'ı yalnızca yüksek kalitede
     this.fx.setLimits(q === 'high' ? 1 : q === 'medium' ? 0.7 : 0.4);
     this.scene.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && 'needsUpdate' in m) m.needsUpdate = true; });
     this.resize();

@@ -25,6 +25,7 @@ export function Overlay() {
       game = new Game(host.current);
     } catch (e) {
       setError('3D başlatılamadı: WebGL desteklenmiyor olabilir. ' + String(e));
+      (window as unknown as { __showError?: (m: string) => void }).__showError?.('Game: ' + String((e as Error)?.stack ?? e));
       return;
     }
     gameRef.current = game;

@@ -98,8 +98,14 @@ function pushStatus() {
   status.admins = [...roles.values()].filter((r) => r === 'admin').length;
   broadcast({ t: 'status', status });
 }
+// Panel için son olaylar (teşhis: TikTok'tan gerçekten olay geliyor mu?)
+const eventLog: LiveEvent[] = [];
+let logTimer: NodeJS.Timeout | null = null;
 function emitEvent(ev: LiveEvent) {
-  broadcast({ t: 'event', event: ev });
+  broadcast({ t: 'event', event: ev }, 'overlay');
+  eventLog.unshift(ev);
+  if (eventLog.length > 15) eventLog.length = 15;
+  if (!logTimer) logTimer = setTimeout(() => { logTimer = null; broadcast({ t: 'eventLog', events: eventLog }, 'admin'); }, 400);
 }
 
 wss.on('connection', (ws) => {
@@ -107,6 +113,7 @@ wss.on('connection', (ws) => {
   send(ws, { t: 'config', config });
   send(ws, { t: 'status', status });
   if (lastOverlayStatus) send(ws, { t: 'overlayStatus', status: lastOverlayStatus });
+  send(ws, { t: 'eventLog', events: eventLog });
   pushStatus();
 
   ws.on('message', (raw) => {

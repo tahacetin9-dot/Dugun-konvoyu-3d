@@ -171,3 +171,7 @@ input, select {
 
 .auth-card { border-color: #f59e0b88; }
 .info-card { border-color: #4cc9f055; }
+.evlog { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow: auto; }
+.ev { display: grid; grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 6px; align-items: center; font-size: 13px; background: var(--card2); border-radius: 10px; padding: 6px 8px; }
+.ev.tiktok { border-left: 3px solid #25f4ee; }
+.ev small { color: var(--muted); }

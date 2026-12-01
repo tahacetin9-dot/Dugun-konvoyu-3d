@@ -23,6 +23,7 @@ export function AdminPanel() {
   const [cfg, setCfg] = useState<GameConfig>(bus.config ?? DEFAULT_CONFIG);
   const [server, setServer] = useState<ServerStatus | null>(null);
   const [overlay, setOverlay] = useState<OverlayStatus | null>(null);
+  const [log, setLog] = useState<LiveEvent[]>([]);
   const [user, setUser] = useState(rndName());
   const [ttUser, setTtUser] = useState('');
   const [customGift, setCustomGift] = useState({ name: 'Galaxy', diamonds: 1000, count: 1 });
@@ -35,6 +36,7 @@ export function AdminPanel() {
       if (m.t === 'config') setCfg(m.config);
       if (m.t === 'status') setServer(m.status);
       if (m.t === 'overlayStatus') setOverlay(m.status);
+      if (m.t === 'eventLog') setLog(m.events);
       if (m.t === 'auth') {
         setAuth({ ok: m.ok, required: m.required });
         if (!m.ok) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
@@ -100,6 +102,13 @@ export function AdminPanel() {
             <b>Sunucusuz mod</b> (ör. GitHub Pages): panel, <b>aynı tarayıcıda</b> açık yayın ekranını kontrol eder; test ve simülasyon çalışır.
             TikTok LIVE bağlantısı için projenin sunuculu sürümü (Render) gerekir — bkz. IPHONE-KURULUM.md.
           </p>
+        </section>
+      )}
+
+      {mode === 'online' && server && server.overlays === 0 && (
+        <section className="card auth-card">
+          <p className="note"><b>⚠️ Açık yayın ekranı yok.</b> Oyun yayın ekranında çalışır; TikTok olayları ancak yayın ekranı açıkken işlenir.
+            Bilgisayarda <b>dugun-konvoyu-3d.onrender.com/?obs=1</b> sayfasını açın.</p>
         </section>
       )}
 
@@ -188,6 +197,22 @@ export function AdminPanel() {
           <b>{stateLabel(tt?.state)}</b> {tt?.message}
           {tt && <small>Adaptör: {tt.adapter}</small>}
         </div>
+      </section>
+
+      <section className="card">
+        <h2>Son gelen olaylar</h2>
+        {!log.length && <p className="note">Henüz olay yok. TikTok bağlıyken beğeni veya hediye gelince burada görünür.</p>}
+        <div className="evlog">
+          {log.map((e, i) => (
+            <div key={i} className={`ev ${e.source}`}>
+              <span>{e.source === 'tiktok' ? '🎵' : e.source === 'simulator' ? '🤖' : '🧪'}</span>
+              <b className="ellipsis">@{e.user}</b>
+              <span className="ellipsis">{e.kind === 'like' ? `❤️ ${e.count} beğeni` : e.kind === 'follow' ? '➕ takip' : e.kind === 'gift' ? `🎁 ${e.giftName} x${e.count} (${e.diamonds}💎)` : '👋 katıldı'}</span>
+              <small>{new Date(e.ts).toLocaleTimeString('tr-TR')}</small>
+            </div>
+          ))}
+        </div>
+        <p className="note">🎵 TikTok • 🧪 panel testi • 🤖 otomatik demo</p>
       </section>
 
       <section className="card">

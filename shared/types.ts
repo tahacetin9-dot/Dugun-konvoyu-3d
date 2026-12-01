@@ -124,6 +124,7 @@ export type ClientMessage =
 
 export type ServerMessage =
   | { t: 'auth'; ok: boolean; required: boolean }
+  | { t: 'eventLog'; events: LiveEvent[] }
   | { t: 'config'; config: GameConfig }
   | { t: 'event'; event: LiveEvent }
   | { t: 'command'; command: GameCommand }

@@ -18,6 +18,7 @@ export function AdminPanel() {
   }, []);
   const [auth, setAuth] = useState<{ ok: boolean; required: boolean } | null>(null);
   const [keyInput, setKeyInput] = useState(getAdminKey());
+  const [triedKey, setTriedKey] = useState(false);
   const [mode, setMode] = useState<BusMode>('connecting');
   const [cfg, setCfg] = useState<GameConfig>(bus.config ?? DEFAULT_CONFIG);
   const [server, setServer] = useState<ServerStatus | null>(null);
@@ -37,6 +38,7 @@ export function AdminPanel() {
       if (m.t === 'auth') {
         setAuth({ ok: m.ok, required: m.required });
         if (!m.ok) { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        else setTriedKey(false);
       }
     });
     return () => { offMode(); off(); bus.close(); };
@@ -86,9 +88,10 @@ export function AdminPanel() {
           <h2>🔒 Panel şifresi gerekli</h2>
           <p className="note">Sunucu yöneticisinin belirlediği <b>ADMIN_KEY</b> değerini girin (Render → servis → Environment). Şifre yalnızca bu cihazda saklanır.</p>
           <div className="row">
-            <input type="password" value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="Panel şifresi" autoCapitalize="off" autoCorrect="off" />
-            <button className="btn ok" onClick={() => { setAdminKey(keyInput); setAuth(null); bus.reconnect(); }}>Giriş</button>
+            <input type="text" value={keyInput} spellCheck={false} autoComplete="off"  onChange={(e) => setKeyInput(e.target.value)} placeholder="Panel şifresi" autoCapitalize="off" autoCorrect="off" />
+            <button className="btn ok" onClick={() => { setAdminKey(keyInput); setTriedKey(true); setAuth(null); bus.reconnect(); }}>Giriş</button>
           </div>
+          {triedKey && <p className="note" style={{ color: '#fca5a5' }}>❌ Şifre eşleşmedi ({keyInput.trim().length} karakter girildi). Render → Environment'taki ADMIN_KEY değerini tekrar kopyalayın.</p>}
         </section>
       )}
       {mode === 'offline' && (

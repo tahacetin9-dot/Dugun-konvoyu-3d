@@ -22,7 +22,10 @@ const DIST = join(ROOT, 'dist');
 // Panel şifresi: sunucu internette yayınlanıyorsa MUTLAKA ayarlayın (Render bunu otomatik üretir).
 const ADMIN_KEY = (process.env.ADMIN_KEY ?? '').trim();
 const hash = (v: string) => createHash('sha256').update(v).digest();
-const keyOk = (k: unknown) => !ADMIN_KEY || (typeof k === 'string' && timingSafeEqual(hash(k.trim()), hash(ADMIN_KEY)));
+// Kopyala-yapıştırda eklenebilen boşluk, görünmez karakter ve tırnakları temizle
+const normKey = (v: string) => v.normalize('NFKC').replace(/[\s\u200B-\u200D\u2060\uFEFF"'`]/g, '');
+const ADMIN_NORM = normKey(ADMIN_KEY);
+const keyOk = (k: unknown) => !ADMIN_KEY || (typeof k === 'string' && timingSafeEqual(hash(normKey(k)), hash(ADMIN_NORM)));
 
 let config: GameConfig = DEFAULT_CONFIG;
 try {

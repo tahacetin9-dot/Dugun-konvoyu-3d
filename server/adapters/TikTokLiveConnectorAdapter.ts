@@ -42,7 +42,9 @@ export class TikTokLiveConnectorAdapter implements LiveAdapter {
     }
     const Ctor = lib.TikTokLiveConnection ?? lib.WebcastPushConnection;
     const E = lib.WebcastEvent ?? {};
-    const opts: Record<string, unknown> = { enableExtendedGiftInfo: true, processInitialData: false };
+    // enableExtendedGiftInfo kapalı: Euler'in ücretli (Business) imzalı hediye listesi isteğini tetikler.
+    // Hediye adı ve elmas değeri zaten her hediye olayının giftDetails alanında gelir.
+    const opts: Record<string, unknown> = { enableExtendedGiftInfo: false, processInitialData: false };
     // İsteğe bağlı: bulut sunucularda imza servisi anahtarı gerekebilir (Euler Stream). Yalnızca ortam değişkeninden okunur.
     // "yok", "-" gibi yer tutucular yok sayılır; gerçek anahtarlar uzundur.
     const sign = (process.env.TIKTOK_SIGN_API_KEY ?? '').trim();
